@@ -1,0 +1,149 @@
+/* Patchwork Core — shared admin styles. Every Patchwork plugin uses these tokens. */
+
+:root {
+    --pwc-accent: #16a34a;
+    --pwc-accent-dark: #15803d;
+    --pwc-accent-soft: #f0fdf4;
+    --pwc-border: #e5e7eb;
+    --pwc-text: #111827;
+    --pwc-muted: #6b7280;
+    --pwc-radius: 10px;
+}
+
+/* ── Page header ── */
+.pwc-wrap { max-width: 1200px; }
+.pwc-header { display: flex; align-items: center; gap: 14px; margin: 18px 0 8px; }
+.pwc-header h1 { margin: 0; padding: 0; font-size: 23px; font-weight: 600; }
+.pwc-header p { margin: 2px 0 0; }
+.pwc-logo {
+    width: 40px; height: 40px; flex-shrink: 0;
+    border-radius: 9px;
+    background-color: var(--pwc-accent);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 26px; /* white mark on the accent tile */
+}
+.pwc-muted { color: var(--pwc-muted); }
+.pwc-nowrap { white-space: nowrap; }
+.pwc-section-title { margin: 28px 0 10px; font-size: 15px; }
+
+/* ── Cards ── */
+.pwc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 16px; }
+.pwc-card {
+    background: #fff;
+    border: 1px solid var(--pwc-border);
+    border-radius: var(--pwc-radius);
+    padding: 16px 18px;
+    margin-bottom: 16px;
+}
+.pwc-grid .pwc-card { margin-bottom: 0; }
+.pwc-card-title { margin: 0; font-size: 15px; font-weight: 600; color: var(--pwc-text); }
+.pwc-card > .pwc-card-title { margin-bottom: 4px; }
+.pwc-settings .form-table { margin-top: 0; }
+.pwc-module-head { display: flex; align-items: center; gap: 10px; }
+.pwc-module-icon {
+    width: 36px; height: 36px; font-size: 20px; line-height: 36px; text-align: center;
+    border-radius: 8px; background: var(--pwc-accent-soft); color: var(--pwc-accent-dark); flex-shrink: 0;
+}
+img.pwc-module-icon { padding: 6px; box-sizing: border-box; }
+.pwc-actions { margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.pwc-catalog-card { background: #fafafa; }
+.pwc-pill {
+    display: inline-block; vertical-align: middle; margin-left: 6px;
+    font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 999px;
+    background: #eef2ff; color: #4338ca;
+}
+
+/* ── Stats ── */
+.pwc-stats { display: flex; gap: 10px; margin-top: 12px; }
+.pwc-stat { flex: 1; background: #f9fafb; border-radius: 8px; padding: 8px 10px; }
+.pwc-stat-value { font-size: 20px; font-weight: 600; color: var(--pwc-text); font-variant-numeric: tabular-nums; }
+.pwc-stat-label { font-size: 11px; color: var(--pwc-muted); }
+.pwc-notice { font-size: 12px; padding: 6px 8px; border-radius: 6px; margin: 10px 0 0; }
+.pwc-tone-ok { background: var(--pwc-accent-soft); color: var(--pwc-accent-dark); }
+.pwc-tone-warning { background: #fffbeb; color: #92400e; }
+
+/* ── Tabs / module page ── */
+.pwc-tabs { margin-top: 12px; }
+.pwc-tab-body { margin-top: 16px; }
+.pwc-activity td { vertical-align: top; }
+@media (max-width: 600px) {
+    .pwc-activity .pwc-nowrap { white-space: normal; }
+    .pwc-activity td, .pwc-activity th { overflow-wrap: anywhere; }
+}
+.pwc-footer-links { margin-top: 20px; display: flex; gap: 14px; font-size: 12px; }
+
+/* ── Badges (orders list + panels) ── */
+.column-patchwork { width: 11ch; }
+.pwc-badge {
+    display: block; width: fit-content;
+    font-size: 10px; font-weight: 600; line-height: 1.6;
+    padding: 1px 6px; margin: 2px 0;
+    border-radius: 999px; text-decoration: none; white-space: nowrap;
+    border: 1px solid transparent;
+}
+a.pwc-badge:hover { opacity: .85; }
+.pwc-badge-info    { background: #dbeafe; color: #1d4ed8; border-color: #bfdbfe; }
+.pwc-badge-success { background: #f0fdf4; color: #15803d; border-color: #bbf7d0; }
+.pwc-badge-warning { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+.pwc-badge-danger  { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+.pwc-badge-neutral { background: #f3f4f6; color: #374151; border-color: #e5e7eb; }
+
+/* ── Order screen box ── */
+#patchwork-order .pwc-panel-section + .pwc-panel-section { border-top: 1px solid var(--pwc-border); margin-top: 10px; padding-top: 6px; }
+#patchwork-order h4 { margin: 6px 0; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--pwc-muted); }
+#patchwork-order ul { margin: 0; }
+#patchwork-order li { margin-bottom: 8px; font-size: 12px; }
+#patchwork-order .pwc-meta { color: var(--pwc-muted); font-size: 11px; }
+
+@media (max-width: 782px) {
+    .pwc-stats { flex-wrap: wrap; }
+    .pwc-actions { flex-wrap: wrap; }
+}
+
+/* ── Licence ── */
+.pwc-pill-pro { background: var(--pwc-accent); color: #fff; }
+.pwc-feature-list { list-style: disc; margin: 0 0 0 20px; }
+.pwc-feature-list li { margin-bottom: 4px; }
+
+/* ── Support form ── */
+.pwc-support .pwc-card { max-width: 900px; }
+.pwc-support .form-table th { width: 170px; }
+.pwc-sysinfo { margin-top: 8px; }
+.pwc-sysinfo summary { cursor: pointer; color: var(--pwc-accent-dark); font-size: 12px; }
+.pwc-sysinfo table { margin-top: 8px; max-width: 560px; }
+.pwc-sysinfo th { width: 160px; font-weight: 600; }
+.pwc-support-privacy { font-size: 12px; margin: 4px 0 14px; }
+.pwc-support .pwc-sysinfo th, .pwc-support .pwc-sysinfo td { padding: 5px 10px; line-height: 1.4; font-size: 12px; }
+
+/* 0.5.0: back link, shortcuts, notice actions, custom work */
+.pwc-back { margin: 14px 0 -6px; font-size: 13px; }
+.pwc-back a { text-decoration: none; }
+.pwc-page-actions { margin: 4px 0 12px; }
+.pwc-button-count { display: inline-block; min-width: 18px; margin-left: 4px; padding: 0 5px; border-radius: 9px; background: rgba(0,0,0,.12); font-size: 11px; line-height: 18px; text-align: center; font-weight: 600; }
+.button-primary .pwc-button-count { background: rgba(255,255,255,.25); }
+.pwc-notice { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; justify-content: space-between; }
+.pwc-notice-action { font-weight: 600; white-space: nowrap; color: inherit; }
+.pwc-custom-work { max-width: 900px; margin-top: 20px; }
+
+/* 0.6.0: order screen bar, item info, preview */
+.pwc-order-bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin: 0 0 1px; padding: 10px 12px; background: var(--pwc-accent-soft, #ecfdf5); border-bottom: 1px solid #dcdcde; }
+.pwc-order-bar-info { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.pwc-order-bar-logo { flex: none; width: 30px; height: 30px; border-radius: 7px; background-color: var(--pwc-accent, #16a34a); background-repeat: no-repeat; background-position: center; background-size: 18px; }
+.pwc-order-bar-title { font-weight: 600; font-size: 13px; line-height: 1.3; }
+.pwc-order-bar-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.pwc-order-bar-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.pwc-item-info { margin-top: 6px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #50575e; }
+.pwc-item-info-part { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: center; }
+.pwc-item-info .button { min-height: 24px; line-height: 22px; padding: 0 8px; font-size: 12px; }
+.pwc-item-info strong { color: #1d2327; }
+.pwc-preview { margin: 16px 0 0; padding: 14px 1.5em 6px; border-top: 1px solid #dcdcde; }
+.pwc-preview h2 { margin: 0 0 8px; font-size: 14px; }
+.pwc-preview-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.pwc-preview-section { margin: 4px 0; }
+.pwc-preview-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+
+/* A plugin's own tabs (core 0.7.0), then Settings / Activity / Licence a little apart. */
+.pwc-tab-count { display: inline-block; min-width: 18px; padding: 0 6px; border-radius: 9px; background: #dcdcde; color: #1d2327; font-size: 11px; line-height: 18px; text-align: center; font-weight: 600; margin-left: 2px; }
+.nav-tab-active .pwc-tab-count { background: #2271b1; color: #fff; }
+.pwc-tabs .nav-tab:not(.pwc-tab-core) + .pwc-tab-core { margin-left: 20px; }
