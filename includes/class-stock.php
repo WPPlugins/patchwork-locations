@@ -9,7 +9,9 @@ if ( ! defined( 'ABSPATH' ) ) exit;
  * The rule: for a product that's split by location, the locations always add up
  * to WooCommerce's own stock figure. WooCommerce keeps changing that figure
  * itself (payment, cancellation, refunds, item edits, imports); every change it
- * makes (its exact amount, from WooCommerce's own stock query) is applied to one location:
+ * makes is applied to one location. Most changes go through WooCommerce's stock query,
+ * with their exact amount; Quick Edit, the REST API and the CSV importer save the new
+ * figure with the product instead, and the difference is applied the same way:
  *
  *  - the location of the order being processed, when there is one. WooCommerce
  *    fires an order-specific filter just before each of its stock changes, and
@@ -48,8 +50,11 @@ class Stock {
             return $prevent;
         }, $last, 2 );
 
-        // Every change to WooCommerce's stock goes through this query, with its exact amount.
+        // Orders, refunds, item edits, bulk edit: WooCommerce's stock query, with its exact amount.
         add_filter( 'woocommerce_update_product_stock_query', [ __CLASS__, 'on_stock_query' ], $last, 4 );
+        // Quick Edit, the REST API, the CSV importer: set_stock_quantity() and save(), which
+        // writes the figure without the stock query.
+        add_action( 'woocommerce_product_object_updated_props', [ __CLASS__, 'on_saved_props' ], $last, 2 );
     }
 
     // ─── Order context ────────────────────────────────────────────────────────
@@ -169,10 +174,29 @@ class Stock {
         if ( $delta !== 0 ) {
             $order_id = self::context_order_id();
             $location = $order_id ? Orders::location_of( $order_id ) : Locations::default_id();
-            if ( $location ) self::adjust( $product_id, $location, $delta );
+            if ( $location ) {
+                self::adjust( $product_id, $location, $delta );
+                // An order with no location: remember where its stock came from, so changing
+                // the default location later doesn't change where it's given back to.
+                if ( $order_id && $delta < 0 ) Orders::remember_taken( $order_id, $location );
+            }
         }
         if ( ! empty( self::$context['once'] ) ) self::clear_context();
         return $sql;
+    }
+
+    /**
+     * A product was saved with a new stock figure (Quick Edit, the REST API, the CSV importer,
+     * any set_stock_quantity() + save()). Bring the locations to the new total: the difference
+     * goes to the default location. The product screen sets the locations first, so it's 0 there.
+     */
+    public static function on_saved_props( $product, $props ): void {
+        if ( ! $product instanceof \WC_Product || ! in_array( 'stock_quantity', (array) $props, true ) ) return;
+        $id = (int) $product->get_id();
+        if ( $id <= 0 || ! $product->get_manage_stock() || ! self::is_managed( $id ) ) return;
+        $delta = (int) wc_stock_amount( $product->get_stock_quantity() ) - self::sum( $id );
+        $location = Locations::default_id();
+        if ( $delta !== 0 && $location ) self::adjust( $id, $location, $delta );
     }
 
     /** Products/variations that manage stock but aren't split by location yet. */

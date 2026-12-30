@@ -5,8 +5,8 @@ Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.0
 WC requires at least: 8.0
-WC tested up to: 11.2
-Stable tag: 1.0.2
+WC tested up to: 11.4
+Stable tag: 1.0.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -29,7 +29,7 @@ This is the part that has to be right, so it's built around one rule: **your loc
 * **Refunds:** restocked items go back to that location.
 * **Editing an order in admin:** changing a quantity or removing an item adjusts that location.
 * **Changing an order's location:** stock already taken moves from the old location to the new one.
-* **Anything else** (imports, the REST API, other plugins): the change goes to your default location, so the numbers still add up.
+* **Anything else** (Quick Edit, imports, the REST API, other plugins): the change goes to your default location, so the numbers still add up.
 
 Nothing is counted twice, and products you haven't put in a location are left completely alone.
 
@@ -39,7 +39,7 @@ Customers choose their location at checkout, as a required or optional field, wi
 
 = Orders by location =
 
-Each order shows its location on the orders list, with a filter to see one location's orders. On the order screen, the Patchwork box shows where it's from and lets you change it, and each product shows its stock at every location.
+Each order shows its location on the orders list, with a filter to see one location's orders, or the orders that are "Not assigned" yet. On the order screen, the Patchwork box shows where it's from and lets you change it, says which locations don't have enough stock for it, and each product shows its stock at every location.
 
 Give each location its own **colour** and you can tell them apart at a glance: on the orders list, on each order, and next to the stock figures on your products. (Colours are only shown in your admin, never to customers.)
 
@@ -79,7 +79,7 @@ It stays, as the total across all locations. That's what keeps themes, product f
 
 = Which location does an order take stock from? =
 
-The location the customer chose at checkout, or the one you set on the order. Orders with no location use your default location.
+The location the customer chose at checkout, or the one you set on the order. An order with no location is "Not assigned": its stock comes from your default location, and it keeps coming from there even if you change the default later. To assign orders by hand, filter the orders list by "Not assigned".
 
 = What happens when an order is cancelled or refunded? =
 
@@ -95,7 +95,7 @@ Yes, and with the classic checkout.
 
 = What if stock is changed by an import or another plugin? =
 
-The difference goes to your default location, so your locations always add up to WooCommerce's stock. You can then move it to the right location on the product screen.
+The difference goes to your default location, so your locations always add up to WooCommerce's stock. That includes Quick Edit on the products list, CSV imports and the REST API. You can then move it to the right location on the product screen.
 
 = What happens if I delete a location? =
 
@@ -141,6 +141,14 @@ Freemius [Terms of Service](https://freemius.com/terms/) and [Privacy Policy](ht
 5. Patchwork → Locations: your locations and their colours, the default location, splitting existing products, and the checkout field.
 
 == Changelog ==
+
+= 1.0.3 =
+* Fixed: stock changed with Quick Edit, the REST API or a CSV import wasn't added to any location, and saving the product afterwards undid the change. It now goes to the default location, as intended.
+* Fixed: an order with no location gave its stock back to, or moved it from, the current default location rather than the one it was taken from, if the default had changed since.
+* Orders with no location say "Not assigned" on the orders list and the order screen, with a "Not assigned" filter to find the orders still to assign.
+* The order screen says which locations don't have enough stock for the order, and the order note says so if you move it to one anyway.
+* Two saves of the same order at the same moment can't move its stock twice.
+* Tested with WooCommerce 11.4.
 
 = 1.0.2 =
 * The order screen's Patchwork bar script now loads as a regular WordPress script (Patchwork Core 0.7.2).

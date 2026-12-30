@@ -254,12 +254,14 @@ class Module extends \Patchwork\Core\Module {
     public function order_badges( \WC_Order $order ): array {
         if ( count( Locations::all() ) < 2 ) return [];
         $own = Orders::get( $order );
-        $id  = $own ?: Locations::default_id();
+        $id  = Orders::location_of( $order );
         return [ [
-            'label' => '⌖ ' . Locations::name( $id ),
-            'title' => $own ? __( 'Location', 'patchwork-locations' ) : __( 'No location chosen: the default location', 'patchwork-locations' ),
+            /* translators: %s: location the stock is taken from */
+            'label' => '⌖ ' . ( $own ? Locations::name( $id ) : sprintf( __( 'Not assigned (%s)', 'patchwork-locations' ), Locations::name( $id ) ) ),
+            /* translators: %s: location */
+            'title' => $own ? __( 'Location', 'patchwork-locations' ) : sprintf( __( 'No location chosen yet. Its stock is taken from %s.', 'patchwork-locations' ), Locations::name( $id ) ),
             'tone'  => $own ? 'info' : 'neutral',
-            'color' => Locations::color( $id ), // ignored by an older Patchwork Core, which shows the tone instead
+            'color' => $own ? Locations::color( $id ) : '', // not assigned: grey (the tone); an older Patchwork Core ignores colours
         ] ];
     }
 }

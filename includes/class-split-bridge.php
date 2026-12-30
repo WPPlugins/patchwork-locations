@@ -29,6 +29,8 @@ class Split_Bridge {
         if ( ! $child instanceof \WC_Order || ! $order instanceof \WC_Order ) return;
         $id = Orders::get( $order );
         if ( $id ) $child->update_meta_data( Orders::META, $id );
+        // Not assigned: the units Split moves to the child were taken from the same place.
+        elseif ( $taken = Orders::taken( $order ) ) $child->update_meta_data( Orders::META_TAKEN, $taken );
     }
 
     public static function can_merge( $result, $primary, $source ) {
