@@ -117,7 +117,10 @@ class Orders {
         $from = $order->get_id() ? self::stored_location_of( $order->get_id() ) : self::location_of( $order );
         $order->update_meta_data( self::META, $to );
         $order->delete_meta_data( self::META_TAKEN );
-        if ( $save ) $order->save();
+        if ( $save ) {
+            $order->save();
+            self::drop_stale_rows( $order );
+        }
         if ( $from === $to || ! $from ) return 0;
 
         $moved = 0;
@@ -151,6 +154,28 @@ class Orders {
         }
         do_action( 'patchwork_locations_order_location_changed', $order, $from, $to, $moved );
         return $moved;
+    }
+
+    /**
+     * Another request may have saved this order's location after $order was loaded (before
+     * the lock), as a row $order doesn't know about. Keep only the row $order just saved.
+     */
+    private static function drop_stale_rows( \WC_Order $order ): void {
+        $keep = [];
+        foreach ( $order->get_meta_data() as $meta ) {
+            if ( in_array( $meta->key, [ self::META, self::META_TAKEN ], true ) && $meta->id ) $keep[] = (int) $meta->id;
+        }
+        $store = $order->get_data_store();
+        $stale = false;
+        foreach ( (array) $store->read_meta( $order ) as $row ) {
+            if ( ! in_array( $row->meta_key, [ self::META, self::META_TAKEN ], true ) || in_array( (int) $row->meta_id, $keep, true ) ) continue;
+            $store->delete_meta( $order, (object) [ 'id' => (int) $row->meta_id, 'key' => $row->meta_key ] );
+            $stale = true;
+        }
+        if ( $stale ) {
+            $order->read_meta_data( true ); // nothing unsaved is left: it was just saved
+            clean_post_cache( $order->get_id() );
+        }
     }
 
     /**

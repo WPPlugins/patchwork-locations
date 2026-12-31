@@ -8,8 +8,11 @@ if ( ! defined( 'ABSPATH' ) ) exit;
  * that manage stock for all variations, and each variation that manages its own),
  * and per-location figures in the products list's Stock column.
  *
- * Saving a product sets WooCommerce's stock to the locations' total. Saving one
- * with every location field empty puts its stock in the default location.
+ * Saving a product applies only what was changed on the page: each location moves by
+ * (posted - the figure it showed when the page was opened), and WooCommerce's stock is
+ * set to the locations' total. So a page left open while orders come in, or while an
+ * order moves between locations, can't put that stock back. Saving one that isn't split
+ * by location yet, with every location field empty, puts its stock in the default location.
  */
 class Product_Admin {
 
@@ -31,7 +34,7 @@ class Product_Admin {
 
     // ─── Fields ───────────────────────────────────────────────────────────────
 
-    private static function fields_html( int $product_id, string $name, string $id_prefix ): void {
+    private static function fields_html( int $product_id, string $name, string $original_name, string $id_prefix ): void {
         $locations = Locations::all();
         if ( ! $locations ) {
             echo '<p class="form-field"><span class="description">';
@@ -59,6 +62,8 @@ class Product_Admin {
                 (int) $id,
                 $managed ? esc_attr( (string) Stock::get( $product_id, $id ) ) : ''
             );
+            // What this location had when the page was opened: saving applies only the difference.
+            if ( $managed ) printf( '<input type="hidden" name="%1$s[%2$d]" value="%3$d">', esc_attr( $original_name ), (int) $id, (int) Stock::get( $product_id, $id ) );
         }
         echo '</div>';
     }
@@ -67,12 +72,12 @@ class Product_Admin {
         global $product_object;
         $id = $product_object instanceof \WC_Product ? $product_object->get_id() : 0;
         wp_nonce_field( 'patchwork_locations_stock', 'patchwork_locations_stock_nonce' );
-        self::fields_html( $id, 'patchwork_location_stock', 'patchwork-location-stock-' );
+        self::fields_html( $id, 'patchwork_location_stock', 'patchwork_location_stock_original', 'patchwork-location-stock-' );
     }
 
     public static function variation_fields( $loop, $variation_data, $variation ): void {
         echo '<div style="clear:both">';
-        self::fields_html( (int) $variation->ID, 'patchwork_variation_location_stock[' . (int) $loop . ']', 'patchwork-variation-location-stock-' . (int) $loop . '-' );
+        self::fields_html( (int) $variation->ID, 'patchwork_variation_location_stock[' . (int) $loop . ']', 'patchwork_variation_location_stock_original[' . (int) $loop . ']', 'patchwork-variation-location-stock-' . (int) $loop . '-' );
         echo '</div>';
     }
 
@@ -91,8 +96,11 @@ class Product_Admin {
         return $any ? $out : null;
     }
 
-    /** Apply the posted quantities to $product (not yet saved): locations, then the total. */
-    private static function apply( \WC_Product $product, $raw ): void {
+    /**
+     * Apply the posted quantities to $product (not yet saved): locations, then the total.
+     * $original_raw: each location's figure when the page was opened (products already split by location).
+     */
+    private static function apply( \WC_Product $product, $raw, $original_raw = null ): void {
         if ( ! $product->get_id() || ! $product->get_manage_stock() || ! Locations::all() ) return;
         $qty = self::posted( $raw );
         if ( $qty === null ) {
@@ -101,14 +109,24 @@ class Product_Admin {
             }
             return; // managed and empty can't happen (the fields are filled in); leave as is
         }
-        Stock::set_all( $product->get_id(), $qty );
-        $product->set_stock_quantity( array_sum( $qty ) );
+        $original = Stock::is_managed( $product->get_id() ) ? self::posted( $original_raw ) : null;
+        if ( $original === null ) {
+            // Not split by location yet (or a page from before 1.0.4, without the original figures): take the figures as posted.
+            Stock::set_all( $product->get_id(), $qty );
+            $product->set_stock_quantity( array_sum( $qty ) );
+            return;
+        }
+        // Only what was changed on the page, so orders and location moves since it was opened are kept.
+        foreach ( $qty as $location => $n ) {
+            Stock::adjust( $product->get_id(), $location, $n - ( $original[ $location ] ?? 0 ) );
+        }
+        $product->set_stock_quantity( Stock::sum( $product->get_id() ) );
     }
 
     public static function save_product( \WC_Product $product ): void {
         if ( ! isset( $_POST['patchwork_locations_stock_nonce'] ) || ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['patchwork_locations_stock_nonce'] ) ), 'patchwork_locations_stock' ) ) return;
         if ( $product->is_type( 'variable' ) && ! $product->get_manage_stock() ) return;
-        self::apply( $product, $_POST['patchwork_location_stock'] ?? null ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- sanitised in posted()
+        self::apply( $product, $_POST['patchwork_location_stock'] ?? null, $_POST['patchwork_location_stock_original'] ?? null ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- sanitised in posted()
     }
 
     public static function save_variation( $variation, $i ): void {
@@ -116,7 +134,8 @@ class Product_Admin {
         if ( ! $variation instanceof \WC_Product_Variation || ! current_user_can( 'edit_products' ) ) return;
         if ( $variation->get_manage_stock() !== true ) return; // 'parent' or false: stock lives on the parent
         $raw = $_POST['patchwork_variation_location_stock'][ $i ] ?? null; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput
-        self::apply( $variation, $raw );
+        $original = $_POST['patchwork_variation_location_stock_original'][ $i ] ?? null; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput
+        self::apply( $variation, $raw, $original );
     }
 
     // ─── Products list ────────────────────────────────────────────────────────
