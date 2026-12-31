@@ -4,7 +4,7 @@
  * Plugin Name:          Patchwork Locations – Multi-Location Inventory for WooCommerce
  * Plugin URI:           https://patchwork.guru/plugins/
  * Description:          Stock per location for WooCommerce, a location choice at checkout, and stock that comes off the right location on orders, refunds and cancellations.
- * Version:              1.0.4
+ * Version:              1.0.5
  * Author:               Patchwork
  * Author URI:           https://patchwork.guru/
  * License:              GPL-2.0-or-later
@@ -19,7 +19,7 @@
 if ( !defined( 'ABSPATH' ) ) {
     exit;
 }
-define( 'PATCHWORK_LOCATIONS_VERSION', '1.0.4' );
+define( 'PATCHWORK_LOCATIONS_VERSION', '1.0.5' );
 define( 'PATCHWORK_LOCATIONS_FILE', __FILE__ );
 define( 'PATCHWORK_LOCATIONS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'PATCHWORK_LOCATIONS_URL', plugin_dir_url( __FILE__ ) );

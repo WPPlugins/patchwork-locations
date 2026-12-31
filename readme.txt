@@ -6,7 +6,7 @@ Tested up to: 7.2
 Requires PHP: 8.0
 WC requires at least: 8.0
 WC tested up to: 11.4
-Stable tag: 1.0.4
+Stable tag: 1.0.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -141,6 +141,10 @@ Freemius [Terms of Service](https://freemius.com/terms/) and [Privacy Policy](ht
 5. Patchwork → Locations: your locations and their colours, the default location, splitting existing products, and the checkout field.
 
 == Changelog ==
+
+= 1.0.5 =
+* Fixed: saving an order page that was opened before someone else changed the order's location moved it back. The location now changes only if you changed it on that page.
+* Fixed: splitting a product by location for the first time while an order came in put the sold stock back. The units sold since the page opened now come off the default location.
 
 = 1.0.4 =
 * Fixed: saving a product page that was opened before an order came in put that order's stock back (and undid an order moved between locations while the page was open). Saving now applies only the figures you changed on the page.

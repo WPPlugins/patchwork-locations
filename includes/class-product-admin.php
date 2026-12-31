@@ -99,8 +99,9 @@ class Product_Admin {
     /**
      * Apply the posted quantities to $product (not yet saved): locations, then the total.
      * $original_raw: each location's figure when the page was opened (products already split by location).
+     * $original_total: WooCommerce's stock when the page was opened (its own _original_stock field).
      */
-    private static function apply( \WC_Product $product, $raw, $original_raw = null ): void {
+    private static function apply( \WC_Product $product, $raw, $original_raw = null, $original_total = null ): void {
         if ( ! $product->get_id() || ! $product->get_manage_stock() || ! Locations::all() ) return;
         $qty = self::posted( $raw );
         if ( $qty === null ) {
@@ -111,7 +112,11 @@ class Product_Admin {
         }
         $original = Stock::is_managed( $product->get_id() ) ? self::posted( $original_raw ) : null;
         if ( $original === null ) {
-            // Not split by location yet (or a page from before 1.0.4, without the original figures): take the figures as posted.
+            // Not split by location yet (or a page from before 1.0.4, without the original figures): take the figures as
+            // posted, plus whatever orders changed since the page was opened, at the default location.
+            $since = self::changed_since( $product->get_id(), $original_total );
+            $default = Locations::default_id();
+            if ( $since && isset( $qty[ $default ] ) ) $qty[ $default ] += $since;
             Stock::set_all( $product->get_id(), $qty );
             $product->set_stock_quantity( array_sum( $qty ) );
             return;
@@ -123,10 +128,18 @@ class Product_Admin {
         $product->set_stock_quantity( Stock::sum( $product->get_id() ) );
     }
 
+    /** How much WooCommerce's stock changed since the page was opened (0 if the page didn't say). */
+    private static function changed_since( int $product_id, $original_total ): int {
+        if ( $original_total === null || ! is_numeric( wp_unslash( $original_total ) ) ) return 0;
+        global $wpdb;
+        $now = $wpdb->get_var( $wpdb->prepare( "SELECT meta_value FROM {$wpdb->postmeta} WHERE post_id = %d AND meta_key = '_stock'", $product_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+        return $now === null ? 0 : (int) wc_stock_amount( $now ) - (int) wc_stock_amount( wp_unslash( $original_total ) );
+    }
+
     public static function save_product( \WC_Product $product ): void {
         if ( ! isset( $_POST['patchwork_locations_stock_nonce'] ) || ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['patchwork_locations_stock_nonce'] ) ), 'patchwork_locations_stock' ) ) return;
         if ( $product->is_type( 'variable' ) && ! $product->get_manage_stock() ) return;
-        self::apply( $product, $_POST['patchwork_location_stock'] ?? null, $_POST['patchwork_location_stock_original'] ?? null ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- sanitised in posted()
+        self::apply( $product, $_POST['patchwork_location_stock'] ?? null, $_POST['patchwork_location_stock_original'] ?? null, $_POST['_original_stock'] ?? null ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- sanitised in posted()
     }
 
     public static function save_variation( $variation, $i ): void {
@@ -135,7 +148,8 @@ class Product_Admin {
         if ( $variation->get_manage_stock() !== true ) return; // 'parent' or false: stock lives on the parent
         $raw = $_POST['patchwork_variation_location_stock'][ $i ] ?? null; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput
         $original = $_POST['patchwork_variation_location_stock_original'][ $i ] ?? null; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput
-        self::apply( $variation, $raw, $original );
+        $original_total = $_POST['variable_original_stock'][ $i ] ?? null; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput
+        self::apply( $variation, $raw, $original, $original_total );
     }
 
     // ─── Products list ────────────────────────────────────────────────────────

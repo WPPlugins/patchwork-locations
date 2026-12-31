@@ -233,6 +233,9 @@ class Orders {
         $own     = self::get( $order );
         $current = self::location_of( $order );
         $out     = wp_nonce_field( 'patchwork_locations_order', 'patchwork_locations_order_nonce', true, false );
+        // What this page showed: saving changes the location only if you changed it, so a page
+        // left open can't move back an order someone else has moved since.
+        $out    .= '<input type="hidden" name="patchwork_location_shown" value="' . (int) $own . '">';
         if ( $own && ( $dot = Locations::dot( $current ) ) ) $out .= '<p style="margin:0 0 .5em">' . $dot . '<strong>' . esc_html( Locations::name( $current ) ) . '</strong></p>';
         $out .= '<select name="patchwork_location" style="width:100%" aria-label="' . esc_attr__( 'Location', 'patchwork-locations' ) . '">';
         if ( ! $own ) $out .= '<option value="" selected>' . esc_html__( 'Not assigned: choose a location', 'patchwork-locations' ) . '</option>';
@@ -292,6 +295,7 @@ class Orders {
         $order = wc_get_order( $order_id );
         if ( ! $order || ! current_user_can( 'edit_shop_orders' ) ) return;
         $to = absint( $_POST['patchwork_location'] );
+        if ( isset( $_POST['patchwork_location_shown'] ) && absint( $_POST['patchwork_location_shown'] ) === $to ) return; // not changed on this page
         if ( $to && $to !== self::get( $order ) ) self::change( $order, $to );
     }
 
